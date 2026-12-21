@@ -2,7 +2,8 @@
 
 An Expo (React Native) app that will replace the one-page site in the folder above, which stays as a reference.
 It shows Belgium's 64 sales from May 2026 on a map and in a list, with item search, must-visits, a driving
-route and check-offs. There are no accounts and no backend yet.
+route and check-offs. Built with a backend (see [../backend](../backend)), sellers can also post a sale, and other phones
+show it right away. Built without one, it shows only the sales it ships with.
 
 ## Run it
 
@@ -22,7 +23,8 @@ The map library has native code, so the app does not run in Expo Go.
 
 - `brand.json`: the app's name. Change it here. The store id in `app.config.ts` is permanent after the first store upload.
 - `src/domain/`: the rules (search, days, plan, roads, route). No screens or phone features, so tests run them directly.
-- `src/data/`: Belgium's town, event and sales in the shape planned for the database, plus its map and roads.
+- `src/data/`: Belgium's town, event and sales in the shape the database uses, plus its map, roads and addresses.
+- `src/live/`: the only code that talks to the database. `src/state/useSales.ts` keeps a copy of it on the phone.
 - `src/map/`: the map. `TownMap.tsx` is the phone version and `TownMap.web.tsx` the browser one; both draw `style.ts`.
 - `src/ui/`: screens. `src/state/`: the saved plan and the phone's location.
 - `tools/town-data/`: turns a sale list (CSV) into the files in `src/data/`. See the notes at the top of each script.
@@ -40,6 +42,7 @@ The map library has native code, so the app does not run in Expo Go.
 
 - Running it on a real phone. The Android code bundles, but only the browser version has been used. Check first:
   street names and stop numbers on the map, which load their font differently there.
+- Trying the pin-check map (`src/map/PinPicker.tsx`) and posting on a real phone. Both have only run in a browser.
 - One town at a time: `src/data/index.ts` and the map components point straight at Belgium.
 - iPhone and tablet checks.
 

@@ -1,8 +1,12 @@
 import { type RoadData, RoadNetwork } from '../domain/roads';
+import type { AddressBook } from '../domain/addresses';
 import type { EventBundle } from '../domain/types';
+import addresses from './belgium-wi/addresses.json';
 import event from './belgium-wi/event.json';
 import roads from './belgium-wi/roads.json';
 
-/** Sample data until the backend exists. Same shape the database will use. */
+/** The list that ships with the app. Sellers' posts are laid over it, so it also works with no signal. */
 export const bundle = event as unknown as EventBundle;
+/** Known addresses in town, so a seller's pin starts on their house. */
+export const addressBook = addresses as unknown as AddressBook;
 export const roadNetwork = new RoadNetwork(roads as unknown as RoadData);

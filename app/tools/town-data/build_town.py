@@ -4,7 +4,7 @@
     python build_town.py belgium-wi
 
 Reads   sources/<town>.json, sources/<list>.csv, .cache/<town>/*.json
-Writes  src/data/<town>/{event,map,roads}.json
+Writes  src/data/<town>/{event,map,roads,addresses}.json
 
 Every sale is placed from open address data, so nobody's address is sent to a lookup service.
 The build stops if an address can't be placed: add an override rather than guessing.
@@ -18,6 +18,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from shapely.geometry import LineString, box, mapping, shape
+from shapely import STRtree
 from shapely.ops import linemerge, substring, unary_union
 
 HERE = Path(__file__).parent
@@ -35,6 +36,19 @@ def street_key(street: str) -> str:
     words = re.sub(r"[.]", "", street.upper()).replace("-", " ").split()
     key = " ".join(SUFFIXES.get(w, w) for w in words)
     return re.sub(r"\bCOUNTY (RD|HWY)\b", "COUNTY HWY", key)
+
+
+def street_label(street: str) -> str:
+    """Shorten a street name the way people write it: South Royal Avenue is S Royal Ave, East Lane is East Ln."""
+    words = street.split()
+    for i, word in enumerate(words):
+        short = SUFFIXES.get(word.upper())
+        if not short or word.upper() == "CO":
+            continue
+        direction = word.upper() in ("NORTH", "SOUTH", "EAST", "WEST")
+        if not direction or (i == 0 and len(words) > 2):
+            words[i] = short.capitalize()
+    return " ".join(words)
 
 
 def geohash(lng: float, lat: float, length: int = 9) -> str:
@@ -73,6 +87,18 @@ def rounded(geometry, digits=5):
         return [walk(x) for x in c] if isinstance(c[0], (list, tuple)) else [round(c[0], digits), round(c[1], digits)]
     g = mapping(geometry)
     return {"type": g["type"], "coordinates": walk(g["coordinates"])}
+
+
+def build_addresses(town, cache):
+    """Every address with the town's zip code, so sellers can pick theirs without a lookup service."""
+    streets = defaultdict(dict)
+    for f in cache("address"):
+        p, (lng, lat) = f["properties"], f["geometry"]["coordinates"]
+        if not (p["street"] and p["number"] and (p["postcode"] or "").startswith(town["zip"])):
+            continue
+        name = street_label(p["street"])
+        streets[name].setdefault(p["number"], [round(lng, 5), round(lat, 5)])
+    return {name: [[n, *at] for n, at in sorted(houses.items())] for name, houses in sorted(streets.items())}
 
 
 def build_event(town, cache):
@@ -126,6 +152,8 @@ def build_event(town, cache):
 def build_map(town, cache, sales):
     frame = box(*town["fetchBounds"])
     near = unary_union([shape({"type": "Point", "coordinates": [s["lng"], s["lat"]]}).buffer(0.006) for s in sales])
+    # Every house in town, so any seller can see theirs when they check their pin.
+    houses = STRtree([shape(f["geometry"]) for f in cache("address") if (f["properties"]["postcode"] or "").startswith(town["zip"])])
     out = []
 
     def add(kind, geometry, tolerance, **props):
@@ -153,7 +181,7 @@ def build_map(town, cache, sales):
             add("wood", g, 0.00005)
     for f in cache("building"):
         g = shape(f["geometry"])
-        if g.intersects(near):
+        if g.intersects(near) or len(houses.query(g, predicate="dwithin", distance=0.0007)):
             add("building", g, 0.00001)
     rank = {"motorway": "highway", "primary": "main", "secondary": "main", "tertiary": "main", "trunk": "main"}
     lines = defaultdict(list)
@@ -233,6 +261,8 @@ def main(town_id):
     out.mkdir(parents=True, exist_ok=True)
     event = build_event(town, cache)
     (out / "event.json").write_text(json.dumps(event, indent=1, ensure_ascii=False) + "\n")
+    addresses = build_addresses(town, cache)
+    (out / "addresses.json").write_text(json.dumps(addresses, separators=(",", ":"), ensure_ascii=False) + "\n")
     for name, data in (("map", build_map(town, cache, event["sales"])), ("roads", build_roads(town, cache))):
         path = out / f"{name}.json"
         path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False) + "\n")

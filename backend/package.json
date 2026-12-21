@@ -1,0 +1,15 @@
+{
+  "name": "sales-backend",
+  "private": true,
+  "description": "Database rules, indexes and emulator tests. The app itself is in ../app.",
+  "scripts": {
+    "emulators": "firebase emulators:start --project demo-sales",
+    "test": "firebase emulators:exec --project demo-sales \"npm --prefix ../app run test:live\"",
+    "data": "../app/node_modules/.bin/vite-node data.ts --"
+  },
+  "devDependencies": {
+    "firebase-admin": "^14.7.0",
+    "firebase-tools": "^15.40.0"
+  },
+  "type": "module"
+}

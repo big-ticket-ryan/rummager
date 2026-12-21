@@ -43,7 +43,7 @@ export function RouteScreen({ route, plan, update, location, onOpen, onBrowse }:
   // Checking off a stop keeps the map still; adding or removing one reframes it.
   const members = stops.map((s) => s.sale.id).sort().join();
   const frame = useMemo(() => {
-    const points = sales.filter((s) => members.split(',').includes(s.id));
+    const points = stops.map((s) => s.sale);
     return frameAround(here ? [here, ...points] : points, townFrame(sales, town));
   }, [members, here]);
 

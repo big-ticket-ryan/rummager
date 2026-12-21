@@ -2,9 +2,9 @@ name: App
 on:
   push:
     branches: [main]
-    paths: ['app/**', '.github/workflows/app.yml']
+    paths: ['app/**', 'backend/**', '.github/workflows/app.yml']
   pull_request:
-    paths: ['app/**', '.github/workflows/app.yml']
+    paths: ['app/**', 'backend/**', '.github/workflows/app.yml']
 permissions:
   contents: read
 jobs:
@@ -23,3 +23,22 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build:web
+  # Two copies of the app against a local database, and what the security rules must refuse.
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            backend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci --prefix app
+      - run: npm ci --prefix backend
+      - run: npm test --prefix backend

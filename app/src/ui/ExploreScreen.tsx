@@ -15,13 +15,13 @@ import { Icon } from './Icon';
 import { Button, Empty, ItemLine, MustButton, saleTitle, Status } from './parts';
 import { color, font } from './theme';
 
-const { town, event, sales } = bundle;
+const { town, event } = bundle;
 const TRY = ['Kayak', 'Tools', 'Baby', 'Furniture', 'Vintage', 'Lego', 'Bikes'];
 
 export interface Filters {
   query: string;
   day: string | null;
-  only: 'must' | 'unvisited' | null;
+  only: 'must' | 'unvisited' | 'mine' | null;
 }
 
 export interface LocationState {
@@ -32,6 +32,11 @@ export interface LocationState {
 
 interface Props {
   mode: 'map' | 'list';
+  sales: Sale[];
+  /** The seller using this phone, once they have posted. */
+  uid: string | null;
+  /** Missing when the app was built without a backend. */
+  onPost?: () => void;
   plan: Plan;
   filters: Filters;
   setFilters: (filters: Filters) => void;
@@ -46,7 +51,7 @@ function pinFor(sale: Sale, plan: Plan): Pin {
   return { id: sale.id, lng: sale.lng, lat: sale.lat, icon };
 }
 
-export function ExploreScreen({ mode, plan, filters, setFilters, location, onMust, onOpen }: Props) {
+export function ExploreScreen({ mode, sales, uid, onPost, plan, filters, setFilters, location, onMust, onOpen }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
   const { query, day, only } = filters;
@@ -56,12 +61,14 @@ export function ExploreScreen({ mode, plan, filters, setFilters, location, onMus
     const found = searchSales(sales, query).filter(({ sale }) => {
       const mark = plan.marks[sale.id];
       if (day && !isOpenOn(sale, event, day)) return false;
+      if (only === 'mine') return sale.ownerUid === uid;
       if (only === 'must') return !!mark?.must;
       if (only === 'unvisited') return mark?.visit !== 'done';
       return true;
     });
     return here ? found.sort((a, b) => metersBetween(here, a.sale) - metersBetween(here, b.sale)) : found;
-  }, [query, day, only, plan.marks, here]);
+  }, [sales, uid, query, day, only, plan.marks, here]);
+  const selling = uid !== null && sales.some((s) => s.ownerUid === uid);
 
   const pins = useMemo(() => hits.map((h) => pinFor(h.sale, plan)), [hits, plan]);
   // Marking a sale shouldn't move the map, so only a new search or filter reframes it.
@@ -70,6 +77,7 @@ export function ExploreScreen({ mode, plan, filters, setFilters, location, onMus
     const points = found.map((h) => h.sale);
     if (here) return frameAround([here, ...points.filter((p) => metersBetween(p, here) < 1500)], townFrame(sales, town));
     return query.trim() || (day && day !== event.mainDate) ? frameAround(points, townFrame(sales, town)) : townFrame(sales, town);
+    // A sale posted by someone else shouldn't move the map either.
   }, [query, day, here]);
   const selected = hits.find((h) => h.sale.id === selectedId) ?? null;
   const set = (change: Partial<Filters>) => setFilters({ ...filters, ...change });
@@ -79,10 +87,18 @@ export function ExploreScreen({ mode, plan, filters, setFilters, location, onMus
     <View style={styles.fill}>
       <View style={styles.header}>
         <View style={styles.headline}>
-          <Text style={styles.title} role="heading" aria-level={1} numberOfLines={1}>
-            {event.name}
-          </Text>
-          <Text style={styles.dates}>{eventDateLabel(event)}</Text>
+          <View style={styles.fill}>
+            <Text style={[styles.title, onPost && styles.titleSmall]} role="heading" aria-level={1} numberOfLines={1}>
+              {event.name}
+            </Text>
+            <Text style={styles.dates}>{eventDateLabel(event)}</Text>
+          </View>
+          {onPost && (
+            <Pressable role="button" aria-label="Post a sale" onPress={onPost} style={styles.post}>
+              <Icon name="plus" color={color.navy} size={18} />
+              <Text style={styles.postText}>Post</Text>
+            </Pressable>
+          )}
         </View>
         <View style={[styles.search, typing && styles.searchOn]}>
           <Icon name="search" color={color.muted} />
@@ -114,6 +130,7 @@ export function ExploreScreen({ mode, plan, filters, setFilters, location, onMus
           {eventDates(event).map((d) => (
             <Chip key={d} label={weekday(d, 'short')} a11y={`Open ${weekday(d, 'long')}`} on={day === d} onPress={() => set({ day: day === d ? null : d })} />
           ))}
+          {selling && <Chip label="My sales" on={only === 'mine'} onPress={() => set({ only: only === 'mine' ? null : 'mine' })} />}
           <Chip label="Must-visit" on={only === 'must'} onPress={() => set({ only: only === 'must' ? null : 'must' })} />
           <Chip label="Not visited" on={only === 'unvisited'} onPress={() => set({ only: only === 'unvisited' ? null : 'unvisited' })} />
         </ScrollView>
@@ -228,8 +245,11 @@ const shadow = { boxShadow: '0 3px 12px rgba(22, 36, 74, 0.28)' };
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { backgroundColor: color.navy, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 10 },
-  headline: { gap: 0 },
+  headline: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  post: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, borderRadius: 10, backgroundColor: color.highlight },
+  postText: { fontFamily: font.strong, fontSize: 16, color: color.navy },
   title: { fontFamily: font.title, fontSize: 29, lineHeight: 32, color: '#fff' },
+  titleSmall: { fontSize: 25, lineHeight: 29 },
   dates: { fontFamily: font.text, fontSize: 15, color: '#D3DBEF' },
   search: { height: 50, borderRadius: 10, borderWidth: 3, borderColor: '#fff', backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', paddingLeft: 12, gap: 8 },
   searchOn: { borderColor: color.todo },
