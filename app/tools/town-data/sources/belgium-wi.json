@@ -1,0 +1,32 @@
+{
+  "id": "belgium-wi",
+  "name": "Belgium",
+  "state": "WI",
+  "zip": "53004",
+  "timeZone": "America/Chicago",
+  "center": [-87.8445, 43.4992],
+  "fetchBounds": [-87.95, 43.42, -87.77, 43.56],
+  "roadBounds": [-87.905, 43.455, -87.795, 43.535],
+  "event": {
+    "id": "belgium-wi-2026",
+    "name": "Belgium Rummage Weekend",
+    "startDate": "2026-05-07",
+    "endDate": "2026-05-09",
+    "mainDate": "2026-05-09",
+    "list": "belgium-wi-2026.csv"
+  },
+  "streetAliases": { "Birchwood Dr": "Birchwood St" },
+  "overrides": {
+    "Belgium Memorial Post 412": { "name": "Belgium Memorial Post 412", "kind": "food", "lookup": "655 Park St", "description": "Legion Auxiliary snacks, chips & baked goodies", "note": "The flyer gives no street address. Overture lists the Legion post at 655 Park St." },
+    "350 Main St": { "name": "Belgium Fire Department", "kind": "food", "description": "Food & refreshments" },
+    "200 Park St": { "name": "St Mark's Church", "description": "Indoor shopping, clean bathrooms, friendly people, bake sale, household & misc." },
+    "300 S Royal Ave": { "name": "Belgium Storage #34", "description": "Washer, dryer, 2 freezers, 2 window air conditioners" },
+    "229 Peter Thein Ave": { "lngLat": [-87.839, 43.50352], "accuracy": "street", "note": "House number is not in the address data." },
+    "239 Peter Thein Ave": { "lngLat": [-87.8396, 43.50352], "accuracy": "street", "note": "House number is not in the address data." },
+    "140 West Ln": { "lngLat": [-87.84357, 43.5012], "accuracy": "street", "note": "Placed between 132 and 148 West Ln." },
+    "428 Aspen St": { "days": [{ "date": "2026-05-08", "opens": "12:00", "closes": "15:00" }, { "date": "2026-05-09", "opens": "08:00", "closes": null }] },
+    "120 East Ln": { "days": [{ "date": "2026-05-08", "opens": null, "closes": null }, { "date": "2026-05-09", "opens": null, "closes": null }] },
+    "115 Michael St": { "days": [{ "date": "2026-05-07", "opens": null, "closes": null }, { "date": "2026-05-08", "opens": null, "closes": null }, { "date": "2026-05-09", "opens": null, "closes": null }] },
+    "283 Lanna Ln": { "days": [{ "date": "2026-05-08", "opens": null, "closes": null }] }
+  }
+}
