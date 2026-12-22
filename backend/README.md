@@ -23,6 +23,12 @@ npm run data -- setup   # with FIRESTORE_EMULATOR_HOST=127.0.0.1:8080, loads Bel
   download only what changed since last time and would never hear about a deleted record.
 - Phones keep what they've downloaded, so it still shows with no signal.
 
+## The online test version
+
+https://town-sales-dev.web.app is the app in a browser, for trying things on real phones. Search engines are told to skip it, but anyone
+with the link can post. Update it with `npm run build:web`, then `npx firebase deploy --only hosting --project town-sales-dev`.
+Take it offline with `npx firebase hosting:disable --project town-sales-dev`.
+
 ## Setting up another project
 
 1. Create the project. Its id is permanent, so leave the app's name out of it.

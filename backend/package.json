@@ -3,8 +3,9 @@
   "private": true,
   "description": "Database rules, indexes and emulator tests. The app itself is in ../app.",
   "scripts": {
-    "emulators": "firebase emulators:start --project demo-sales",
-    "test": "firebase emulators:exec --project demo-sales \"npm --prefix ../app run test:live\"",
+    "emulators": "firebase emulators:start --only auth,firestore --project demo-sales",
+    "test": "firebase emulators:exec --only auth,firestore --project demo-sales \"npm --prefix ../app run test:live\"",
+    "build:web": "npm --prefix ../app run build:web -- --output-dir ../backend/web",
     "data": "node ../app/node_modules/vite-node/vite-node.mjs data.ts --"
   },
   "devDependencies": {
