@@ -58,9 +58,9 @@ instead. The map's lettering is in `assets/glyphs`, made by `tools/art/glyphs.mj
 
 ## Not done yet
 
-- Running it on a real phone. On an Android emulator the list, search, stars, route, check-offs, details and saved marks
-  work in airplane mode, but pin icons, stop numbers and street names on the map never drew there (plain dots did). Check
-  those first, then the location button and Directions, which haven't been tried on Android.
+- Running it on a real phone. Every screen works on an Android emulator. Not tried on Android: the location button and
+  Directions. The emulator's `swiftshader` graphics leave out pin icons and all map lettering. That is the emulator, not
+  the app: run it with `-gpu host` (Mesa's software driver is enough) to see them.
 - Map lettering on iPhone: `plugins/withMapGlyphs.js` only copies the glyph files into the Android app.
 - Trying the pin-check map (`src/map/PinPicker.tsx`) and posting on a real phone.
 - One town at a time: `src/data/index.ts` and the map components point straight at Belgium.
