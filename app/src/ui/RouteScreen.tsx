@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   blank: { flex: 1, backgroundColor: color.paper, justifyContent: 'center' },
   blankText: { fontFamily: font.text, fontSize: 17, lineHeight: 25, color: color.muted, textAlign: 'center' },
   header: { backgroundColor: color.navy, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 },
-  title: { fontFamily: font.title, fontSize: 31, lineHeight: 34, color: '#fff' },
+  title: { fontFamily: font.title, fontSize: 31, lineHeight: 38, color: '#fff' },
   sub: { fontFamily: font.text, fontSize: 16, color: '#D3DBEF' },
   map: { height: '40%', backgroundColor: color.wash },
   locate: { position: 'absolute', top: 12, right: 12, width: 48, height: 48, borderRadius: 24, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', boxShadow: '0 3px 12px rgba(22, 36, 74, 0.28)' },

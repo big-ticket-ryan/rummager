@@ -124,7 +124,7 @@ function Details({ sale, query, plan, update, onClose }: Props & { sale: Sale })
 const styles = StyleSheet.create({
   page: { flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center', backgroundColor: color.navy },
   header: { flexDirection: 'row', alignItems: 'flex-start', paddingLeft: 18, paddingRight: 8, paddingTop: 14, paddingBottom: 16 },
-  title: { fontFamily: font.title, fontSize: 34, lineHeight: 37, color: '#fff' },
+  title: { fontFamily: font.title, fontSize: 34, lineHeight: 41, color: '#fff' },
   place: { fontFamily: font.text, fontSize: 16, lineHeight: 22, color: '#D3DBEF' },
   close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   scroll: { flex: 1, backgroundColor: color.paper },

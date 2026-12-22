@@ -1,4 +1,5 @@
 import type {
+  CircleLayerSpecification,
   ExpressionSpecification,
   FilterSpecification,
   LineLayerSpecification,
@@ -19,13 +20,14 @@ const wide = (z12: number, z16: number, z19: number): LineLayerSpecification['pa
   'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 11, z12, 16, z16, 19, z19],
 });
 
+export const MAP_CREDIT = '© OpenStreetMap contributors, Overture Maps';
 export const LABEL_FONT = 'Barlow-SemiBold';
 
 export function townStyle(town: FeatureCollection): StyleSpecification {
   const round = { 'line-cap': 'round', 'line-join': 'round' } as const;
   return {
     version: 8,
-    sources: { town: { type: 'geojson', data: town, tolerance: 0.2 } },
+    sources: { town: { type: 'geojson', data: town, tolerance: 0.2, attribution: MAP_CREDIT } },
     layers: [
       { id: 'land', type: 'background', paint: { 'background-color': '#EAF0DC' } },
       { id: 'town', type: 'fill', source: 'town', filter: kind('town'), paint: { 'fill-color': '#F4F3EA' } },
@@ -93,7 +95,7 @@ export function townStyle(town: FeatureCollection): StyleSpecification {
         type: 'line',
         source: 'town',
         filter: kind('rail'),
-        paint: { 'line-color': '#8D8F88', 'line-width': 1.2, 'line-dasharray': [4, 3] },
+        paint: { 'line-color': '#8D8F88', 'line-width': 1.2 },
       },
       {
         id: 'road-name',
@@ -139,6 +141,16 @@ export interface TownMapProps {
 /** Later pins draw on top, so must-visits are never hidden by ordinary ones. */
 const ORDER: Record<PinIcon, number> = { done: 0, todo: 1, food: 2, back: 3, must: 4, number: 5 };
 
+/** The sticker behind each icon: its color, and its radius in points at full size. */
+const STICKER: Record<PinIcon, [string, number]> = {
+  todo: ['#F26A1B', 9],
+  must: ['#D6156C', 12.5],
+  done: ['#3E7D3A', 9],
+  back: ['#8A5A00', 10.5],
+  food: ['#1F6FB2', 10.5],
+  number: ['#D6156C', 12.5],
+};
+
 export function pinData(pins: Pin[], selectedId: string | null): FeatureCollection {
   return {
     type: 'FeatureCollection',
@@ -151,6 +163,8 @@ export function pinData(pins: Pin[], selectedId: string | null): FeatureCollecti
         label: p.label ?? '',
         order: p.id === selectedId ? 9 : ORDER[p.icon],
         scale: p.id === selectedId ? 1.45 : 1,
+        color: STICKER[p.icon][0],
+        radius: STICKER[p.icon][1] * (p.id === selectedId ? 1.45 : 1),
       },
     })),
   };
@@ -180,6 +194,19 @@ export const routeLayers: Omit<LineLayerSpecification, 'source'>[] = [
     paint: { 'line-color': '#16244A', 'line-width': 5 },
   },
 ];
+
+/** Plain dots under the pin art, so sales still show if a phone can't draw the icons. */
+export const pinDotLayer: Omit<CircleLayerSpecification, 'source'> = {
+  id: 'pin-dots',
+  type: 'circle',
+  layout: { 'circle-sort-key': ['get', 'order'] },
+  paint: {
+    'circle-color': ['get', 'color'],
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, ['*', 0.62, ['get', 'radius']], 15, ['get', 'radius']],
+    'circle-stroke-color': '#FFFFFF',
+    'circle-stroke-width': 1,
+  },
+};
 
 /** Pin art is 96 px and drawn at 32 points when zoomed in. */
 const pinSize = (art: number) => art / 96;

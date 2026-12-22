@@ -116,7 +116,8 @@ function TabButton({ name, icon, on, count = 0, onPress }: TabProps) {
       onPress={onPress}
       style={styles.tab}
     >
-      <View style={[styles.tabIcon, on && { backgroundColor: '#DFE5F3' }]}>
+      {/* The key redraws the highlight on each switch: Android squares its corners when only the color changes. */}
+      <View key={on ? 'on' : 'off'} style={[styles.tabIcon, on && { backgroundColor: '#DFE5F3' }]}>
         <Icon name={icon} color={ink} size={23} />
         {count > 0 && (
           <View style={styles.badge}>

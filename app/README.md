@@ -20,7 +20,7 @@ The map library has native code, so the app does not run in Expo Go.
 
 ## Where things are
 
-- `brand.json`: the app's name. Change it here. The store id in `app.config.ts` is permanent after the first store upload.
+- `brand.json`: the app's name and store id. Change them here. The store id is permanent after the first store upload.
 - `src/domain/`: the rules (search, days, plan, roads, route). No screens or phone features, so tests run them directly.
 - `src/data/`: Belgium's town, event and sales in the shape planned for the database, plus its map and roads.
 - `src/map/`: the map. `TownMap.tsx` is the phone version and `TownMap.web.tsx` the browser one; both draw `style.ts`.
@@ -36,10 +36,25 @@ The map library has native code, so the app does not run in Expo Go.
 - **Pins come from open address data.** Three are placed on the right street but not the exact house
   (229 and 239 Peter Thein Ave, 140 West Ln).
 
+## Android test build
+
+Needs JDK 17 and the Android SDK (`ANDROID_HOME`).
+
+```sh
+npx expo prebuild -p android
+cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+```
+
+The APK lands in `android/app/build/outputs/apk/release/`. It is signed with the standard debug key, so it is for testing
+only and can't go on the Play Store. `android/` is generated and not committed: change `app.config.ts` or `plugins/`
+instead. The map's lettering is in `assets/glyphs`, made by `tools/art/glyphs.mjs`.
+
 ## Not done yet
 
-- Running it on a real phone. The Android code bundles, but only the browser version has been used. Check first:
-  street names and stop numbers on the map, which load their font differently there.
+- Running it on a real phone. On an Android emulator the list, search, stars, route, check-offs, details and saved marks
+  work in airplane mode, but pin icons, stop numbers and street names on the map never drew there (plain dots did). Check
+  those first, then the location button and Directions, which haven't been tried on Android.
+- Map lettering on iPhone: `plugins/withMapGlyphs.js` only copies the glyph files into the Android app.
 - One town at a time: `src/data/index.ts` and the map components point straight at Belgium.
 - iPhone and tablet checks.
 

@@ -1,1 +1,5 @@
-{ "name": "Rummager", "slug": "rummager" }
+{
+  "name": "Rummager",
+  "slug": "rummager",
+  "storeId": "com.firesideapps.rummager"
+}

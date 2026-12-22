@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { backgroundColor: color.navy, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 10 },
   headline: { gap: 0 },
-  title: { fontFamily: font.title, fontSize: 29, lineHeight: 32, color: '#fff' },
+  title: { fontFamily: font.title, fontSize: 29, lineHeight: 36, color: '#fff' },
   dates: { fontFamily: font.text, fontSize: 15, color: '#D3DBEF' },
   search: { height: 50, borderRadius: 10, borderWidth: 3, borderColor: '#fff', backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', paddingLeft: 12, gap: 8 },
   searchOn: { borderColor: color.todo },

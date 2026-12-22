@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { FeatureCollection } from 'geojson';
 import townData from '../data/belgium-wi/map.json';
-import { pinData, pinImages, pinLayer, routeData, routeLayers, townStyle, type TownMapProps } from './style';
+import { pinData, pinDotLayer, pinImages, pinLayer, routeData, routeLayers, townStyle, type TownMapProps } from './style';
 
 // Copied into public/ by tools/copy-map-worker.mjs. Relative, so the app can be hosted in a subfolder.
 maplibre.setWorkerUrl(new URL('maplibre-gl-csp-worker.js', document.baseURI).href);
@@ -37,10 +37,7 @@ export function TownMap({ pins, route, selectedId, onSelect, frame, here }: Town
       maxBounds: [-87.95, 43.42, -87.77, 43.56],
     });
     m.touchZoomRotate.disableRotation();
-    m.addControl(
-      new maplibre.AttributionControl({ compact: true, customAttribution: '© OpenStreetMap contributors, Overture Maps' }),
-      'bottom-left',
-    );
+    m.addControl(new maplibre.AttributionControl({ compact: true }), 'bottom-left');
     let live = true;
     m.on('load', async () => {
       await Promise.all(
@@ -62,6 +59,7 @@ export function TownMap({ pins, route, selectedId, onSelect, frame, here }: Town
         source: 'here',
         paint: { 'circle-radius': 8, 'circle-color': '#1F6FB2', 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 3 },
       });
+      m.addLayer({ ...pinDotLayer, source: 'pins' } as unknown as AddLayerObject);
       m.addLayer({ ...pinLayer, source: 'pins' } as unknown as AddLayerObject);
       setMap(m);
     });

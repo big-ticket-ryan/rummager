@@ -1,38 +1,28 @@
 import { Camera, type CameraRef, GeoJSONSource, Images, Layer, Map } from '@maplibre/maplibre-react-native';
-import { Asset } from 'expo-asset';
 import type { FeatureCollection } from 'geojson';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { StyleSheet } from 'react-native';
 import townData from '../data/belgium-wi/map.json';
-import { LABEL_FONT, pinData, pinImages, pinLayer, routeData, routeLayers, townStyle, type TownMapProps } from './style';
+import { pinData, pinDotLayer, pinImages, pinLayer, routeData, routeLayers, townStyle, type TownMapProps } from './style';
 
+// Label glyphs ship inside the app (plugins/withMapGlyphs.js), so street names need no signal.
+const STYLE = { ...townStyle(townData as FeatureCollection), glyphs: 'asset://glyphs/{fontstack}/{range}.pbf' };
 const PADDING = { top: 36, right: 36, bottom: 36, left: 36 };
 
 /** The phone version of the map. TownMap.web.tsx draws the same layers in a browser. */
 export function TownMap({ pins, route, selectedId, onSelect, frame, here }: TownMapProps) {
   const camera = useRef<CameraRef>(null);
-  const [fontFile, setFontFile] = useState<string | null>(null);
-  useEffect(() => {
-    // The phone map reads its label font from a file, so street names work offline too.
-    Asset.fromModule(require('@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf'))
-      .downloadAsync()
-      .then((asset) => setFontFile(asset.localUri ?? asset.uri));
-  }, []);
-  const style = useMemo(
-    () => (fontFile ? { ...townStyle(townData as FeatureCollection), 'font-faces': { [LABEL_FONT]: fontFile } } : null),
-    [fontFile],
-  );
   const frameKey = frame.join();
   const firstFrame = useRef(frame);
   useEffect(() => {
     camera.current?.fitBounds(frameKey.split(',').map(Number) as TownMapProps['frame'], { padding: PADDING, duration: 500 });
   }, [frameKey]);
 
-  if (!style) return null;
   return (
     <Map
       style={StyleSheet.absoluteFill}
-      mapStyle={style}
+      mapStyle={STYLE}
+      logo={false}
       touchRotate={false}
       touchPitch={false}
       onPress={() => onSelect(null)}
@@ -68,6 +58,7 @@ export function TownMap({ pins, route, selectedId, onSelect, frame, here }: Town
           if (id) onSelect(String(id));
         }}
       >
+        <Layer {...pinDotLayer} />
         <Layer {...pinLayer} />
       </GeoJSONSource>
     </Map>
