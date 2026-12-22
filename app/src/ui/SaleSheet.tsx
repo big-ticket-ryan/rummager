@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TextInput, View, Pressable } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { bundle } from '../data';
@@ -6,6 +7,7 @@ import { type Plan, setNote, toggleMust, toggleVisit } from '../domain/plan';
 import { directionsUrl } from '../domain/route';
 import { searchSales } from '../domain/search';
 import type { Sale } from '../domain/types';
+import { whyNot } from '../state/useSales';
 import { Icon } from './Icon';
 import { Button, LinkButton, saleTitle } from './parts';
 import { color, font } from './theme';
@@ -16,17 +18,19 @@ interface Props {
   plan: Plan;
   update: (change: (plan: Plan) => Plan) => void;
   onClose: () => void;
+  /** Set when this phone's seller manages the sale. */
+  seller: { onEdit: () => void; onTakeDown: () => Promise<void> } | null;
 }
 
-export function SaleSheet({ sale, query, plan, update, onClose }: Props) {
+export function SaleSheet({ sale, onClose, ...rest }: Props) {
   return (
     <Modal visible={sale !== null} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaProvider>{sale && <Details sale={sale} query={query} plan={plan} update={update} onClose={onClose} />}</SafeAreaProvider>
+      <SafeAreaProvider>{sale && <Details key={sale.id} sale={sale} onClose={onClose} {...rest} />}</SafeAreaProvider>
     </Modal>
   );
 }
 
-function Details({ sale, query, plan, update, onClose }: Props & { sale: Sale }) {
+function Details({ sale, query, plan, update, onClose, seller }: Props & { sale: Sale }) {
   const mark = plan.marks[sale.id];
   const hits = searchSales([sale], query)[0]?.items ?? [];
   const { town, event } = bundle;
@@ -49,11 +53,12 @@ function Details({ sale, query, plan, update, onClose }: Props & { sale: Sale })
         </Pressable>
       </View>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        {seller && <SellerTools {...seller} />}
         <View style={styles.actions}>
           <Button
             grow
             icon="star"
-            label={mark?.must ? 'On my route' : 'Must-visit'}
+            label={mark?.must ? 'On my route' : 'Add to my route'}
             look={mark?.must ? 'must' : 'outline'}
             pressed={!!mark?.must}
             onPress={() => update((p) => toggleMust(p, sale.id))}
@@ -115,13 +120,56 @@ function Details({ sale, query, plan, update, onClose }: Props & { sale: Sale })
         {sale.pinAccuracy === 'street' && (
           <Text style={styles.small}>The map pin is on the right street, but may be a few houses off.</Text>
         )}
-        <Text style={styles.small}>From the {event.mainDate.slice(0, 4)} village sale list.</Text>
+        <Text style={styles.small}>
+          {sale.ownerUid ? 'Posted by the seller.' : `From the ${event.mainDate.slice(0, 4)} village sale list.`}
+        </Text>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
+function SellerTools({ onEdit, onTakeDown }: NonNullable<Props['seller']>) {
+  const [step, setStep] = useState<'idle' | 'sure' | 'working'>('idle');
+  const [problem, setProblem] = useState<string | null>(null);
+  const takeDown = () => {
+    setStep('working');
+    setProblem(null);
+    onTakeDown().catch((error: unknown) => {
+      setProblem(whyNot(error));
+      setStep('idle');
+    });
+  };
+  return (
+    <View style={styles.seller}>
+      <Text style={styles.sellerText}>
+        {step === 'idle' ? 'This is your sale.' : step === 'sure' ? 'Shoppers will stop seeing it. Take it down?' : 'Taking it down…'}
+      </Text>
+      {problem && (
+        <Text role="alert" style={styles.problem}>
+          {problem}
+        </Text>
+      )}
+      {step === 'idle' && (
+        <View style={styles.sellerButtons}>
+          <Button grow label="Edit" look="solid" onPress={onEdit} />
+          <Button grow label="Take down" onPress={() => setStep('sure')} />
+        </View>
+      )}
+      {step === 'sure' && (
+        <View style={styles.sellerButtons}>
+          <Button grow label="Keep it" onPress={() => setStep('idle')} />
+          <Button grow label="Yes, take it down" look="must" onPress={takeDown} />
+        </View>
+      )}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  seller: { backgroundColor: '#FFF4D1', borderRadius: 12, padding: 14, gap: 10 },
+  sellerText: { fontFamily: font.strong, fontSize: 17, color: color.ink },
+  sellerButtons: { flexDirection: 'row', gap: 10 },
+  problem: { fontFamily: font.strong, fontSize: 16, color: '#A3192F' },
   page: { flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center', backgroundColor: color.navy },
   header: { flexDirection: 'row', alignItems: 'flex-start', paddingLeft: 18, paddingRight: 8, paddingTop: 14, paddingBottom: 16 },
   title: { fontFamily: font.title, fontSize: 34, lineHeight: 41, color: '#fff' },

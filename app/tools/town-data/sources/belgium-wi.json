@@ -6,6 +6,7 @@
   "timeZone": "America/Chicago",
   "center": [-87.8445, 43.4992],
   "fetchBounds": [-87.95, 43.42, -87.77, 43.56],
+  "regionBounds": [-88.55, 42.95, -87.2, 44.05],
   "roadBounds": [-87.905, 43.455, -87.795, 43.535],
   "event": {
     "id": "belgium-wi-2026",

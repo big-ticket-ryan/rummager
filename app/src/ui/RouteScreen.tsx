@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { bundle } from '../data';
+import { bundle, mapReach } from '../data';
 import { type Plan, setFirstStop, toggleMust, toggleVisit } from '../domain/plan';
 import { directionsUrl, milesLabel, minutesLabel, type Route, type RouteStop } from '../domain/route';
-import { frameAround, townFrame } from '../map/frame';
+import { awayLabel, frameAround, frameFromHere, metersToTown, townFrame } from '../domain/frame';
 import type { Pin } from '../map/style';
 import { TownMap } from '../map/TownMap';
 import { canLocate } from '../state/useHere';
@@ -43,8 +43,10 @@ export function RouteScreen({ route, plan, update, location, onOpen, onBrowse }:
   // Checking off a stop keeps the map still; adding or removing one reframes it.
   const members = stops.map((s) => s.sale.id).sort().join();
   const frame = useMemo(() => {
-    const points = sales.filter((s) => members.split(',').includes(s.id));
-    return frameAround(here ? [here, ...points] : points, townFrame(sales, town));
+    const points = stops.map((s) => s.sale);
+    const whole = frameAround(points, townFrame(sales, town));
+    if (!here) return whole;
+    return metersToTown(here, town) === null ? frameAround([here, ...points], whole) : frameFromHere(here, points, town, mapReach, whole);
   }, [members, here]);
 
   if (stops.length === 0) {
@@ -60,6 +62,7 @@ export function RouteScreen({ route, plan, update, location, onOpen, onBrowse }:
     );
   }
 
+  const away = metersToTown(here, town);
   const started = stops.some((s) => s.done);
   return (
     <View style={styles.fill}>
@@ -85,6 +88,7 @@ export function RouteScreen({ route, plan, update, location, onOpen, onBrowse }:
       </View>
       <ScrollView style={styles.list}>
         {location.problem && <Text style={styles.problem}>{location.problem}</Text>}
+        {away !== null && <Text style={styles.away}>{awayLabel(away, town)}. This route starts once you get there.</Text>}
         {stops.map((stop, i) => (
           <Stop
             key={stop.sale.id}
@@ -188,6 +192,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: font.title, fontSize: 31, lineHeight: 38, color: '#fff' },
   sub: { fontFamily: font.text, fontSize: 16, color: '#D3DBEF' },
   map: { height: '40%', backgroundColor: color.wash },
+  away: { fontFamily: font.text, fontSize: 16, lineHeight: 22, color: color.ink, paddingHorizontal: 16, paddingTop: 12 },
   locate: { position: 'absolute', top: 12, right: 12, width: 48, height: 48, borderRadius: 24, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', boxShadow: '0 3px 12px rgba(22, 36, 74, 0.28)' },
   list: { flex: 1, backgroundColor: color.paper },
   problem: { fontFamily: font.text, fontSize: 15, color: color.ink, padding: 14 },

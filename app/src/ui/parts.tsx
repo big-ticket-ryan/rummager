@@ -68,7 +68,7 @@ export function MustButton({ on, sale, onPress }: { on: boolean; sale: Sale; onP
     <Pressable
       onPress={onPress}
       role="button"
-      aria-label={`Must-visit: ${saleTitle(sale)}`}
+      aria-label={`Add to my route: ${saleTitle(sale)}`}
       aria-pressed={on}
       accessibilityState={{ selected: on }}
       style={[styles.round, on && { backgroundColor: color.mustWash }]}

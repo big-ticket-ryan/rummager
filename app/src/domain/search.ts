@@ -13,6 +13,8 @@ const SAME_THING = [
   ['motorcycle', 'harley', 'kawasaki', 'nighthawk'],
   ['lego', 'minifig'],
   ['plant', 'tulip'],
+  ['clothes', 'clothing'],
+  ['kid', 'child', 'children'],
 ];
 
 function words(text: string): string[] {
