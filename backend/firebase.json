@@ -1,6 +1,7 @@
 {
+  "auth": { "providers": { "anonymous": true } },
   "firestore": {
-    "database": "(default)",
+    "database": "sales",
     "edition": "enterprise",
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"

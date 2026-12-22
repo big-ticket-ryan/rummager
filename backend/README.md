@@ -1,7 +1,10 @@
 # The sales database
 
 Firebase, using Firestore's Enterprise edition. This folder has the security rules, the indexes and the scripts that load
-data. The app's side is `../app/src/live/`. No real project exists yet: everything here runs on the local emulators.
+data. The app's side is `../app/src/live/`.
+
+The development project is `town-sales-dev` (free plan, no billing), with one database called `sales` in us-central1. The app
+uses it by default, through `../app/.env`. There is no production project yet.
 
 ```
 npm install          # here and in ../app; also needs Java 21
@@ -20,20 +23,27 @@ npm run data -- setup   # with FIRESTORE_EMULATOR_HOST=127.0.0.1:8080, loads Bel
   download only what changed since last time and would never hear about a deleted record.
 - Phones keep what they've downloaded, so it still shows with no signal.
 
-## Connecting a real project
+## Setting up another project
 
 1. Create the project. Its id is permanent, so leave the app's name out of it.
-2. Create a Firestore database: Enterprise edition, Native mode, real-time updates on. The edition can't be changed later.
-3. Turn on Anonymous sign-in under Authentication.
-4. `npx firebase deploy --only firestore --project <id>`, then `SALES_PROJECT=<id> npm run data -- setup`.
-5. Build the app with `EXPO_PUBLIC_FIREBASE_PROJECT_ID`, `EXPO_PUBLIC_FIREBASE_API_KEY` and `EXPO_PUBLIC_FIREBASE_APP_ID`, and
-   `EXPO_PUBLIC_FIRESTORE_DATABASE` if the database isn't called `(default)`. Set the same name in `firebase.json` and `SALES_DATABASE`.
+2. Turn on the Cloud Firestore API, then create the database: id `sales`, Enterprise edition, Native mode, real-time updates on.
+   Enterprise refuses the id `(default)`. The edition and location can't be changed later.
+3. `npx firebase deploy --only firestore,auth --project <id>` sets the rules, indexes and anonymous sign-in.
+4. `npm run data -- setup` with `SALES_PROJECT=<id>` loads Belgium.
+5. Put the project's public ids in `../app/.env`, or in `.env.local` to try it on one computer.
 
-## Not known until there is a real project
+## What we learned about Firestore's search
 
-- **Search quality and price.** The emulator refuses text and distance search. Run `npm run data -- trial`, then again after
-  `npm run data -- fill 5000`. Until then the app searches on the phone, which is enough for one town.
-- **The indexes.** The Firebase tool accepts the file, but only a real deploy proves it.
+Tested on `town-sales-dev` on 2026-12-22 with Belgium's 64 sales, then with 2,000 made-up ones added.
+
+- **Distance search** matched the app exactly and used 47 read units for 42 sales: one per sale plus about 5.
+- **Word search** handles plurals, accents and some related words ("kids clothes" finds "Children's clothing"). It does not know that
+  a couch is a sofa. "kayak" used 8 units for 3 results and 103 for 97.
+- **One search can't combine words with distance, or offer alternatives.** "couch OR sofa" finds nothing. A filter can follow a search,
+  but every match in the state is read first.
+
+So for "near me" statewide: fetch the sales within some distance, keep them on the phone, and search them with the app's own
+word matching, as it does for one town now. Word search across the whole state is still there for rare items.
 
 ## Before anyone can post for real
 
@@ -45,12 +55,13 @@ npm run data -- setup   # with FIRESTORE_EMULATOR_HOST=127.0.0.1:8080, loads Bel
 ## Cost
 
 List prices on 2026-12-21, us-central1: $0.05 per million read units, $0.26 per million write units, $0.30 per million
-real-time units. Free each day: 50,000 reads, 40,000 writes, 50,000 real-time units. Google publishes no figure for how many
-units a search reads, so the statewide number is a guess with a range.
+real-time units. Free each day: 50,000 reads, 40,000 writes, 50,000 real-time units.
 
 | Weekend | Assumes | Estimate |
 |---|---|---|
 | Belgium pilot | 100 sales, 1,000 shoppers opening the app 10 times | Under $1 |
-| Statewide | 20,000 sales, 100,000 shoppers, 20 opens and 20 searches each | $20 to $200, nearly all of it search |
+| Statewide, searching nearby sales on the phone | 20,000 sales, 100,000 shoppers, each loading 5 areas of 500 sales | About $15 |
+| Statewide, every search sent to Firestore | The same shoppers, 20 searches each, reading 1,500 matches a search | About $150 |
 
-That is the database only. It leaves out sign-in texts, photos and hosting.
+That is the database only. It leaves out sign-in texts, photos and hosting. Read units per result are measured; how many people
+come and what they do are guesses.

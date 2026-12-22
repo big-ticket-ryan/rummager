@@ -7,7 +7,10 @@ import { openAuth } from './openAuth';
 const projectId = process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID;
 const apiKey = process.env.EXPO_PUBLIC_FIREBASE_API_KEY;
 const appId = process.env.EXPO_PUBLIC_FIREBASE_APP_ID;
-const database = process.env.EXPO_PUBLIC_FIRESTORE_DATABASE || '(default)';
+/** Enterprise edition databases can't be called "(default)". */
+const DATABASE = 'sales';
+/** The hosted preview runs in a frame that can't reach the internet. */
+const isPreview = process.env.EXPO_PUBLIC_PREVIEW === '1';
 /** Set to this computer's address to use the local emulators instead of a real project. */
 const emulatorHost = process.env.EXPO_PUBLIC_EMULATOR_HOST;
 
@@ -20,14 +23,14 @@ export interface Live {
 function connect(): Live | null {
   if (emulatorHost) {
     const app = initializeApp({ projectId: 'demo-sales', apiKey: 'demo' });
-    const live = { app, auth: openAuth(app), db: getFirestore(app) };
+    const live = { app, auth: openAuth(app), db: getFirestore(app, DATABASE) };
     connectAuthEmulator(live.auth, `http://${emulatorHost}:9099`, { disableWarnings: true });
     connectFirestoreEmulator(live.db, emulatorHost, 8080);
     return live;
   }
-  if (!projectId || !apiKey) return null;
+  if (isPreview || !projectId || !apiKey) return null;
   const app = initializeApp({ projectId, apiKey, appId, authDomain: `${projectId}.firebaseapp.com` });
-  return { app, auth: openAuth(app), db: getFirestore(app, database) };
+  return { app, auth: openAuth(app), db: getFirestore(app, DATABASE) };
 }
 
 /** Null when the app was built without a backend. It then shows only the sales it ships with. */

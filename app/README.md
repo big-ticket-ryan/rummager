@@ -2,8 +2,8 @@
 
 An Expo (React Native) app that will replace the one-page site in the folder above, which stays as a reference.
 It shows Belgium's 64 sales from May 2026 on a map and in a list, with item search, must-visits, a driving
-route and check-offs. Built with a backend (see [../backend](../backend)), sellers can also post a sale, and other phones
-show it right away. Built without one, it shows only the sales it ships with.
+route and check-offs. Sellers can post a sale, and other phones show it right away (see [../backend](../backend)). Without the
+settings in `.env`, the app shows only the sales it ships with.
 
 ## Run it
 

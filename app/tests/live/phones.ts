@@ -20,7 +20,7 @@ let count = 0;
 /** A separate copy of the app, connected to the emulators. */
 function phone(token?: 'owner'): { app: FirebaseApp; db: Firestore } {
   const app = initializeApp(project, `phone-${count++}`);
-  const db = getFirestore(app);
+  const db = getFirestore(app, 'sales');
   connectFirestoreEmulator(db, HOST, 8080, token ? { mockUserToken: token } : {});
   return { app, db };
 }
@@ -38,7 +38,7 @@ export async function seller(): Promise<{ db: Firestore; uid: string }> {
 export const admin = phone('owner').db;
 
 export async function reset(): Promise<void> {
-  const url = `http://${HOST}:8080/emulator/v1/projects/demo-sales/databases/(default)/documents`;
+  const url = `http://${HOST}:8080/emulator/v1/projects/demo-sales/databases/sales/documents`;
   const cleared = await fetch(url, { method: 'DELETE' });
   if (!cleared.ok) throw new Error(`Couldn't clear the emulator: ${cleared.status}`);
   await setDoc(doc(admin, 'events', bundle.event.id), eventRecord(bundle));

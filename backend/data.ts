@@ -21,7 +21,7 @@ import { eventRecord, listedSaleRecord } from '../app/src/live/sales';
 const emulator = process.env.FIRESTORE_EMULATOR_HOST;
 const projectId = emulator ? 'demo-sales' : process.env.SALES_PROJECT;
 if (!projectId) throw new Error('Set SALES_PROJECT to the project to use.');
-const db = getFirestore(initializeApp({ projectId }), process.env.SALES_DATABASE || '(default)');
+const db = getFirestore(initializeApp({ projectId }), 'sales');
 const bundle = JSON.parse(readFileSync(new URL('../app/src/data/belgium-wi/event.json', import.meta.url), 'utf8')) as EventBundle;
 const FILL_EVENT = 'made-up-sales';
 

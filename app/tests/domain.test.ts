@@ -44,6 +44,9 @@ describe('search', () => {
     expect(found('couch')).toContain('243 Tower Dr');
     expect(found('tools')).not.toContain('316 E Redding Cir');
   });
+  it('finds clothing for kids however the seller worded it', () => {
+    expect(found('kids clothes')).toEqual(expect.arrayContaining(['5780 Lake Church Rd', '261 Bastogne Ct']));
+  });
   it('needs every word, and returns everything for an empty search', () => {
     expect(found('kayak trailer')).toEqual(['424 Lindale St']);
     expect(found('zebra')).toEqual([]);
