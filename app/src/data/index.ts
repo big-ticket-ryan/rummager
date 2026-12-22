@@ -10,6 +10,8 @@ import roads from './belgium-wi/roads.json';
 export const bundle = event as unknown as EventBundle;
 /** Known addresses in town, so a seller's pin starts on their house. */
 export const addressBook = addresses as unknown as AddressBook;
-/** How far the map reaches: [west, south, east, north], from regionBounds in tools/town-data. */
-export const mapReach: Frame = [-88.55, 42.95, -87.2, 44.05];
+/** Where the bundled streets reach: [west, south, east, north], from fetchBounds in tools/town-data. */
+export const townReach: Frame = [-87.95, 43.42, -87.77, 43.56];
+/** Shoppers inside this box, Wisconsin, see themselves and the town together. From farther away they just see the town. */
+export const mapReach: Frame = [-92.9, 42.4, -86.7, 47.1];
 export const roadNetwork = new RoadNetwork(roads as unknown as RoadData);

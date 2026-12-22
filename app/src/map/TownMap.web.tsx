@@ -5,7 +5,6 @@ import { Asset } from 'expo-asset';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { FeatureCollection } from 'geojson';
-import { mapReach } from '../data';
 import townData from '../data/belgium-wi/map.json';
 import regionData from '../data/belgium-wi/region.json';
 import { pinData, pinImages, pinLayer, routeData, routeLayers, townStyle, type TownMapProps } from './style';
@@ -35,16 +34,22 @@ export function TownMap({ pins, route, selectedId, onSelect, frame, here }: Town
       dragRotate: false,
       pitchWithRotate: false,
       maxZoom: 18.5,
-      minZoom: 7.5,
-      maxBounds: mapReach,
+      minZoom: 5,
     });
     m.touchZoomRotate.disableRotation();
     m.addControl(
-      new maplibre.AttributionControl({ compact: true, customAttribution: '© OpenStreetMap contributors, Overture Maps' }),
+      new maplibre.AttributionControl({ compact: true, customAttribution: 'Overture Maps, © OpenStreetMap contributors' }),
       'bottom-left',
     );
     let live = true;
-    m.on('load', async () => {
+    // Show the map credits long enough to read, then fold them into the (i) button so they don't cover the map.
+    const fold = setTimeout(() => {
+      const credits = box.current?.querySelector('.maplibregl-ctrl-attrib');
+      credits?.classList.remove('maplibregl-compact-show');
+      credits?.removeAttribute('open');
+    }, 5000);
+    // Not 'load', which waits for the street service: sales must show even when the signal is poor.
+    m.on('style.load', async () => {
       await Promise.all(
         Object.entries(pinImages).map(async ([name, source]) => {
           const image = new Image();
@@ -82,6 +87,7 @@ export function TownMap({ pins, route, selectedId, onSelect, frame, here }: Town
     });
     return () => {
       live = false;
+      clearTimeout(fold);
       m.remove();
     };
   }, []);

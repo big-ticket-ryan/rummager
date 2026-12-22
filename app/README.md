@@ -32,8 +32,12 @@ The map library has native code, so the app does not run in Expo Go.
 
 ## Good to know
 
-- **It works with no signal.** The map, the roads and the sales ship inside the app. No map, address or routing
-  service is called. "Directions" is the exception: it opens the phone's maps app.
+- **It works with no signal.** Belgium's map, the roads and the sales ship inside the app. No address or routing
+  service is called. "Directions" opens the phone's maps app.
+- **Streets outside town need a signal.** They come from [OpenFreeMap](https://openfreemap.org): free, no key, no view
+  limit, commercial use allowed, but no uptime promise. It sees which map area a phone asks for. Without it the map
+  falls back to the main roads in `region.json`. The address is `STREETS_URL` in `src/map/style.ts`; before going
+  statewide, host our own copy or pay for a service with an uptime promise. Keep the map credits: the license requires them.
 - **Drive times are estimates.** Routes follow real roads but ignore one-way streets, turn limits and traffic.
 - **Hours are only what sellers stated.** Four sales listed days. The rest are treated as open on Saturday.
 - **Pins come from open address data.** Three are placed on the right street but not the exact house
@@ -47,4 +51,4 @@ The map library has native code, so the app does not run in Expo Go.
 - One town at a time: `src/data/index.ts` and the map components point straight at Belgium.
 - iPhone and tablet checks.
 
-Map data © OpenStreetMap contributors and Overture Maps Foundation. Fonts: Barlow (SIL Open Font License).
+Map data © OpenStreetMap contributors, Overture Maps Foundation, OpenMapTiles and OpenFreeMap. Fonts: Barlow (SIL Open Font License).
