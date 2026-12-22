@@ -135,5 +135,5 @@ const styles = StyleSheet.create({
   items: { fontFamily: font.text, fontSize: 15, lineHeight: 21, color: color.muted },
   hit: { fontFamily: font.strong, color: color.ink, backgroundColor: color.highlight },
   empty: { alignItems: 'center', gap: 14, paddingHorizontal: 32, paddingVertical: 48 },
-  emptyTitle: { fontFamily: font.title, fontSize: 28, lineHeight: 31, color: color.ink, textAlign: 'center' },
+  emptyTitle: { fontFamily: font.title, fontSize: 28, lineHeight: 35, color: color.ink, textAlign: 'center' },
 });
