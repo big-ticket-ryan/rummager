@@ -43,6 +43,8 @@ export interface Sale {
   items: string[];
   /** Only days the seller stated. Empty means none were listed. */
   days: SaleDay[];
+  /** The seller who manages this listing in the app. Missing on village-list sales nobody has claimed. */
+  ownerUid?: string | null;
 }
 
 export interface EventBundle {

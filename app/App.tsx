@@ -4,12 +4,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { bundle, roadNetwork } from './src/data';
+import { metersToTown } from './src/domain/frame';
+import { type Draft, draftFrom } from './src/domain/listing';
 import { toggleMust, type Plan } from './src/domain/plan';
 import { planRoute } from './src/domain/route';
 import { useHere } from './src/state/useHere';
 import { usePlan } from './src/state/usePlan';
+import { useSales } from './src/state/useSales';
 import { ExploreScreen, type Filters } from './src/ui/ExploreScreen';
 import { Icon, type IconName } from './src/ui/Icon';
+import { emptyDraft, PostSheet } from './src/ui/PostSheet';
 import { RouteScreen } from './src/ui/RouteScreen';
 import { SaleSheet } from './src/ui/SaleSheet';
 import { color, font } from './src/ui/theme';
@@ -43,8 +47,14 @@ function Home({ plan, update, saveFailed }: HomeProps) {
   const [filters, setFilters] = useState<Filters>({ query: '', day: null, only: null });
   const [openId, setOpenId] = useState<string | null>(null);
   const { here, problem, locate } = useHere();
-  const route = useMemo(() => planRoute(bundle.sales, plan, roadNetwork, here), [plan, here]);
-  const open = bundle.sales.find((s) => s.id === openId) ?? null;
+  const { sales, uid, canPost, post, takeDown } = useSales();
+  // Kept here so closing the form doesn't lose what the seller typed.
+  const [draft, setDraft] = useState<Draft>(emptyDraft);
+  const [form, setForm] = useState<{ editing: string | null; draft: Draft } | null>(null);
+  // The bundled roads only cover the town, so a route can't start from farther away.
+  const start = metersToTown(here, bundle.town) === null ? here : null;
+  const route = useMemo(() => planRoute(sales, plan, roadNetwork, start), [sales, plan, start]);
+  const open = sales.find((s) => s.id === openId) ?? null;
 
   // Android's back button returns to the map before it leaves the app.
   useEffect(() => {
@@ -67,6 +77,9 @@ function Home({ plan, update, saveFailed }: HomeProps) {
         ) : (
           <ExploreScreen
             mode={tab}
+            sales={sales}
+            uid={uid}
+            onPost={canPost ? () => setForm({ editing: null, draft }) : undefined}
             plan={plan}
             filters={filters}
             setFilters={setFilters}
@@ -92,7 +105,41 @@ function Home({ plan, update, saveFailed }: HomeProps) {
           onPress={() => setTab('route')}
         />
       </SafeAreaView>
-      <SaleSheet sale={open} query={filters.query} plan={plan} update={update} onClose={() => setOpenId(null)} />
+      <SaleSheet
+        sale={open}
+        query={filters.query}
+        plan={plan}
+        update={update}
+        onClose={() => setOpenId(null)}
+        seller={
+          open && uid && open.ownerUid === uid
+            ? {
+                onEdit: () => {
+                  setOpenId(null);
+                  setForm({ editing: open.id, draft: draftFrom(open) });
+                },
+                onTakeDown: () => takeDown(open.id),
+              }
+            : null
+        }
+      />
+      <PostSheet
+        form={form}
+        sales={sales}
+        uid={uid}
+        onChange={(next) => {
+          setForm((f) => f && { ...f, draft: next });
+          if (!form?.editing) setDraft(next);
+        }}
+        onPost={async (finished) => {
+          const id = await post(finished);
+          if (!form?.editing) setDraft(emptyDraft);
+          setForm(null);
+          setFilters({ query: '', day: null, only: null });
+          setOpenId(id);
+        }}
+        onClose={() => setForm(null)}
+      />
     </View>
   );
 }

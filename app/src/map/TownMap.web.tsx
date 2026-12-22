@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { FeatureCollection } from 'geojson';
 import townData from '../data/belgium-wi/map.json';
+import regionData from '../data/belgium-wi/region.json';
 import { pinData, pinDotLayer, pinImages, pinLayer, routeData, routeLayers, townStyle, type TownMapProps } from './style';
 
 // Copied into public/ by tools/copy-map-worker.mjs. Relative, so the app can be hosted in a subfolder.
@@ -26,20 +27,26 @@ export function TownMap({ pins, route, selectedId, onSelect, frame, here }: Town
     const m = new maplibre.Map({
       container: box.current!,
       // The phone and browser map libraries ship slightly different typings of the same style format.
-      style: townStyle(townData as FeatureCollection) as unknown as StyleSpecification,
+      style: townStyle(townData as FeatureCollection, regionData as FeatureCollection) as unknown as StyleSpecification,
       bounds: firstFrame.current,
       fitBoundsOptions: { padding: 28 },
       attributionControl: false,
       dragRotate: false,
       pitchWithRotate: false,
       maxZoom: 18.5,
-      minZoom: 10.5,
-      maxBounds: [-87.95, 43.42, -87.77, 43.56],
+      minZoom: 5,
     });
     m.touchZoomRotate.disableRotation();
     m.addControl(new maplibre.AttributionControl({ compact: true }), 'bottom-left');
     let live = true;
-    m.on('load', async () => {
+    // Show the map credits long enough to read, then fold them into the (i) button so they don't cover the map.
+    const fold = setTimeout(() => {
+      const credits = box.current?.querySelector('.maplibregl-ctrl-attrib');
+      credits?.classList.remove('maplibregl-compact-show');
+      credits?.removeAttribute('open');
+    }, 5000);
+    // Not 'load', which waits for the street service: sales must show even when the signal is poor.
+    m.on('style.load', async () => {
       await Promise.all(
         Object.entries(pinImages).map(async ([name, source]) => {
           const image = new Image();
@@ -78,6 +85,7 @@ export function TownMap({ pins, route, selectedId, onSelect, frame, here }: Town
     });
     return () => {
       live = false;
+      clearTimeout(fold);
       m.remove();
     };
   }, []);
@@ -99,14 +107,13 @@ export function TownMap({ pins, route, selectedId, onSelect, frame, here }: Town
     });
   }, [map, here]);
 
-  const frameKey = frame.join();
   useEffect(() => {
-    map?.fitBounds(frameKey.split(',').map(Number) as TownMapProps['frame'], {
+    map?.fitBounds(frame, {
       padding: 36,
       maxZoom: 16,
       duration: still() ? 0 : 500,
     });
-  }, [map, frameKey]);
+  }, [map, frame]);
 
   return (
     <View style={StyleSheet.absoluteFill}>

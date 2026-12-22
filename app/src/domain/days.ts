@@ -21,7 +21,7 @@ export function weekday(date: string, style: 'short' | 'long' = 'short'): string
   return new Intl.DateTimeFormat('en-US', { weekday: style, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
 }
 
-function clock(time: string): string {
+export function clock(time: string): string {
   const [h = 0, m = 0] = time.split(':').map(Number);
   const hour = h % 12 || 12;
   return `${hour}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'am' : 'pm'}`;

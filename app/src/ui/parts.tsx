@@ -68,7 +68,7 @@ export function MustButton({ on, sale, onPress }: { on: boolean; sale: Sale; onP
     <Pressable
       onPress={onPress}
       role="button"
-      aria-label={`Must-visit: ${saleTitle(sale)}`}
+      aria-label={`Add to my route: ${saleTitle(sale)}`}
       aria-pressed={on}
       accessibilityState={{ selected: on }}
       style={[styles.round, on && { backgroundColor: color.mustWash }]}
@@ -135,5 +135,5 @@ const styles = StyleSheet.create({
   items: { fontFamily: font.text, fontSize: 15, lineHeight: 21, color: color.muted },
   hit: { fontFamily: font.strong, color: color.ink, backgroundColor: color.highlight },
   empty: { alignItems: 'center', gap: 14, paddingHorizontal: 32, paddingVertical: 48 },
-  emptyTitle: { fontFamily: font.title, fontSize: 28, lineHeight: 31, color: color.ink, textAlign: 'center' },
+  emptyTitle: { fontFamily: font.title, fontSize: 28, lineHeight: 35, color: color.ink, textAlign: 'center' },
 });
