@@ -58,7 +58,8 @@ instead. The map's lettering is in `assets/glyphs`, made by `tools/art/glyphs.mj
 
 ## Not done yet
 
-- Running it on a real phone. Every screen works on an Android emulator, including posting a sale and staying signed in. Not tried on Android: the location button and
+- Running it on a real phone. The main screens work on an Android emulator, including posting a sale, the pin-check map and
+  staying signed in after the app is closed. Not tried on Android: editing or taking down a sale, the location button and
   Directions. The emulator's `swiftshader` graphics leave out pin icons and all map lettering. That is the emulator, not
   the app: run it with `-gpu host` (Mesa's software driver is enough) to see them.
 - Map lettering on iPhone: `plugins/withMapGlyphs.js` only copies the glyph files into the Android app.
