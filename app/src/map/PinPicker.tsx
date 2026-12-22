@@ -4,6 +4,7 @@ import type { FeatureCollection } from 'geojson';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import townData from '../data/belgium-wi/map.json';
+import regionData from '../data/belgium-wi/region.json';
 import type { LngLat } from '../domain/types';
 import { CenterPin } from './CenterPin';
 import { LABEL_FONT, townStyle } from './style';
@@ -23,7 +24,7 @@ export function PinPicker({ start, zoom, onMove }: Props) {
       .then((asset) => setFontFile(asset.localUri ?? asset.uri));
   }, []);
   const style = useMemo(
-    () => (fontFile ? { ...townStyle(townData as FeatureCollection), 'font-faces': { [LABEL_FONT]: fontFile } } : null),
+    () => (fontFile ? { ...townStyle(townData as FeatureCollection, regionData as FeatureCollection), 'font-faces': { [LABEL_FONT]: fontFile } } : null),
     [fontFile],
   );
   if (!style) return null;

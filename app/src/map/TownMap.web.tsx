@@ -5,7 +5,9 @@ import { Asset } from 'expo-asset';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { FeatureCollection } from 'geojson';
+import { mapReach } from '../data';
 import townData from '../data/belgium-wi/map.json';
+import regionData from '../data/belgium-wi/region.json';
 import { pinData, pinImages, pinLayer, routeData, routeLayers, townStyle, type TownMapProps } from './style';
 
 // Copied into public/ by tools/copy-map-worker.mjs. Relative, so the app can be hosted in a subfolder.
@@ -26,15 +28,15 @@ export function TownMap({ pins, route, selectedId, onSelect, frame, here }: Town
     const m = new maplibre.Map({
       container: box.current!,
       // The phone and browser map libraries ship slightly different typings of the same style format.
-      style: townStyle(townData as FeatureCollection) as unknown as StyleSpecification,
+      style: townStyle(townData as FeatureCollection, regionData as FeatureCollection) as unknown as StyleSpecification,
       bounds: firstFrame.current,
       fitBoundsOptions: { padding: 28 },
       attributionControl: false,
       dragRotate: false,
       pitchWithRotate: false,
       maxZoom: 18.5,
-      minZoom: 10.5,
-      maxBounds: [-87.95, 43.42, -87.77, 43.56],
+      minZoom: 7.5,
+      maxBounds: mapReach,
     });
     m.touchZoomRotate.disableRotation();
     m.addControl(
@@ -101,14 +103,13 @@ export function TownMap({ pins, route, selectedId, onSelect, frame, here }: Town
     });
   }, [map, here]);
 
-  const frameKey = frame.join();
   useEffect(() => {
-    map?.fitBounds(frameKey.split(',').map(Number) as TownMapProps['frame'], {
+    map?.fitBounds(frame, {
       padding: 36,
       maxZoom: 16,
       duration: still() ? 0 : 500,
     });
-  }, [map, frameKey]);
+  }, [map, frame]);
 
   return (
     <View style={StyleSheet.absoluteFill}>

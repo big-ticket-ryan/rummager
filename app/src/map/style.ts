@@ -19,15 +19,45 @@ const wide = (z12: number, z16: number, z19: number): LineLayerSpecification['pa
   'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 11, z12, 16, z16, 19, z19],
 });
 
+const regionWide = (z8: number, z12: number): LineLayerSpecification['paint'] => ({
+  'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 8, z8, 12, z12, 16, z12 * 4],
+});
+
 export const LABEL_FONT = 'Barlow-SemiBold';
 
-export function townStyle(town: FeatureCollection): StyleSpecification {
+/** `region` is the main roads and places around the town, for shoppers who aren't there yet. */
+export function townStyle(town: FeatureCollection, region: FeatureCollection): StyleSpecification {
   const round = { 'line-cap': 'round', 'line-join': 'round' } as const;
   return {
     version: 8,
-    sources: { town: { type: 'geojson', data: town, tolerance: 0.2 } },
+    sources: { town: { type: 'geojson', data: town, tolerance: 0.2 }, region: { type: 'geojson', data: region } },
     layers: [
       { id: 'land', type: 'background', paint: { 'background-color': '#EAF0DC' } },
+      { id: 'region-water', type: 'fill', source: 'region', filter: kind('water'), paint: { 'fill-color': '#9CCBE6' } },
+      {
+        id: 'region-minor',
+        type: 'line',
+        source: 'region',
+        filter: road('minor'),
+        layout: round,
+        paint: { 'line-color': '#FFFFFF', ...regionWide(0.8, 1.8) },
+      },
+      {
+        id: 'region-main',
+        type: 'line',
+        source: 'region',
+        filter: road('main'),
+        layout: round,
+        paint: { 'line-color': '#FBE3A0', ...regionWide(1.2, 2.4) },
+      },
+      {
+        id: 'region-highway',
+        type: 'line',
+        source: 'region',
+        filter: road('highway'),
+        layout: round,
+        paint: { 'line-color': '#F4CF72', ...regionWide(1.8, 3.5) },
+      },
       { id: 'town', type: 'fill', source: 'town', filter: kind('town'), paint: { 'fill-color': '#F4F3EA' } },
       { id: 'wood', type: 'fill', source: 'town', filter: kind('wood'), paint: { 'fill-color': '#CFE0B8' } },
       { id: 'park', type: 'fill', source: 'town', filter: kind('park'), paint: { 'fill-color': '#BFDDA0' } },
@@ -107,6 +137,19 @@ export function townStyle(town: FeatureCollection): StyleSpecification {
           'text-field': ['get', 'name'],
           'text-font': [LABEL_FONT],
           'text-size': ['interpolate', ['linear'], ['zoom'], 13.5, 11, 17, 14],
+        },
+        paint: { 'text-color': '#4C5570', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.6 },
+      },
+      {
+        id: 'place',
+        type: 'symbol',
+        source: 'region',
+        filter: kind('place'),
+        layout: {
+          'symbol-sort-key': ['get', 'rank'],
+          'text-field': ['get', 'name'],
+          'text-font': [LABEL_FONT],
+          'text-size': ['match', ['get', 'size'], 'big', 17, 14],
         },
         paint: { 'text-color': '#4C5570', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.6 },
       },

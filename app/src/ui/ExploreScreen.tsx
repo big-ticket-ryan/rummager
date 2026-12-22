@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { bundle } from '../data';
+import { bundle, mapReach } from '../data';
 import { eventDateLabel, eventDates, isOpenOn, weekday } from '../domain/days';
 import type { Plan } from '../domain/plan';
 import { type SearchHit, searchSales } from '../domain/search';
 import type { LngLat, Sale } from '../domain/types';
 import { metersBetween } from '../domain/roads';
 import { milesLabel } from '../domain/route';
-import { frameAround, townFrame } from '../map/frame';
+import { awayLabel, frameAround, frameFromHere, metersToTown, townFrame } from '../domain/frame';
 import type { Pin } from '../map/style';
 import { TownMap } from '../map/TownMap';
 import { canLocate } from '../state/useHere';
@@ -75,10 +75,11 @@ export function ExploreScreen({ mode, sales, uid, onPost, plan, filters, setFilt
   const frame = useMemo(() => {
     const found = searchSales(sales, query).filter(({ sale }) => !day || isOpenOn(sale, event, day));
     const points = found.map((h) => h.sale);
-    if (here) return frameAround([here, ...points.filter((p) => metersBetween(p, here) < 1500)], townFrame(sales, town));
+    if (here) return frameFromHere(here, points, town, mapReach, townFrame(sales, town));
     return query.trim() || (day && day !== event.mainDate) ? frameAround(points, townFrame(sales, town)) : townFrame(sales, town);
     // A sale posted by someone else shouldn't move the map either.
   }, [query, day, here]);
+  const away = metersToTown(here, town);
   const selected = hits.find((h) => h.sale.id === selectedId) ?? null;
   const set = (change: Partial<Filters>) => setFilters({ ...filters, ...change });
   const count = `${hits.length} ${hits.length === 1 ? 'sale' : 'sales'}`;
@@ -131,7 +132,7 @@ export function ExploreScreen({ mode, sales, uid, onPost, plan, filters, setFilt
             <Chip key={d} label={weekday(d, 'short')} a11y={`Open ${weekday(d, 'long')}`} on={day === d} onPress={() => set({ day: day === d ? null : d })} />
           ))}
           {selling && <Chip label="My sales" on={only === 'mine'} onPress={() => set({ only: only === 'mine' ? null : 'mine' })} />}
-          <Chip label="Must-visit" on={only === 'must'} onPress={() => set({ only: only === 'must' ? null : 'must' })} />
+          <Chip label="On my route" on={only === 'must'} onPress={() => set({ only: only === 'must' ? null : 'must' })} />
           <Chip label="Not visited" on={only === 'unvisited'} onPress={() => set({ only: only === 'unvisited' ? null : 'unvisited' })} />
         </ScrollView>
       </View>
@@ -143,6 +144,7 @@ export function ExploreScreen({ mode, sales, uid, onPost, plan, filters, setFilt
             <Text style={styles.countText} aria-live="polite">
               {count}
             </Text>
+            {away !== null && <Text style={styles.away}>{awayLabel(away, town)}</Text>}
           </View>
           {canLocate && (
             <Pressable role="button" aria-label="Show my location" onPress={location.locate} style={styles.locate}>
@@ -164,7 +166,7 @@ export function ExploreScreen({ mode, sales, uid, onPost, plan, filters, setFilt
                 <Button
                   grow
                   icon="star"
-                  label={plan.marks[selected.sale.id]?.must ? 'On my route' : 'Must-visit'}
+                  label={plan.marks[selected.sale.id]?.must ? 'On my route' : 'Add to my route'}
                   look={plan.marks[selected.sale.id]?.must ? 'must' : 'outline'}
                   pressed={!!plan.marks[selected.sale.id]?.must}
                   onPress={() => onMust(selected.sale.id)}
@@ -262,6 +264,7 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: font.strong, fontSize: 15, color: color.ink },
   count: { position: 'absolute', top: 12, left: 12, backgroundColor: color.navy, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 },
   countText: { fontFamily: font.strong, fontSize: 15, color: '#fff' },
+  away: { fontFamily: font.text, fontSize: 15, color: '#fff' },
   locate: { position: 'absolute', top: 12, right: 12, width: 48, height: 48, borderRadius: 24, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', ...shadow },
   problem: { position: 'absolute', top: 72, left: 12, right: 12, backgroundColor: '#fff', color: color.ink, fontFamily: font.text, fontSize: 15, padding: 12, borderRadius: 10, ...shadow },
   card: { position: 'absolute', left: 10, right: 10, bottom: 10, backgroundColor: '#fff', borderRadius: 16, padding: 14, gap: 12, ...shadow },

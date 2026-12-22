@@ -3,7 +3,9 @@ import { Asset } from 'expo-asset';
 import type { FeatureCollection } from 'geojson';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
+import { mapReach } from '../data';
 import townData from '../data/belgium-wi/map.json';
+import regionData from '../data/belgium-wi/region.json';
 import { LABEL_FONT, pinData, pinImages, pinLayer, routeData, routeLayers, townStyle, type TownMapProps } from './style';
 
 const PADDING = { top: 36, right: 36, bottom: 36, left: 36 };
@@ -19,14 +21,13 @@ export function TownMap({ pins, route, selectedId, onSelect, frame, here }: Town
       .then((asset) => setFontFile(asset.localUri ?? asset.uri));
   }, []);
   const style = useMemo(
-    () => (fontFile ? { ...townStyle(townData as FeatureCollection), 'font-faces': { [LABEL_FONT]: fontFile } } : null),
+    () => (fontFile ? { ...townStyle(townData as FeatureCollection, regionData as FeatureCollection), 'font-faces': { [LABEL_FONT]: fontFile } } : null),
     [fontFile],
   );
-  const frameKey = frame.join();
   const firstFrame = useRef(frame);
   useEffect(() => {
-    camera.current?.fitBounds(frameKey.split(',').map(Number) as TownMapProps['frame'], { padding: PADDING, duration: 500 });
-  }, [frameKey]);
+    camera.current?.fitBounds(frame, { padding: PADDING, duration: 500 });
+  }, [frame]);
 
   if (!style) return null;
   return (
@@ -37,7 +38,7 @@ export function TownMap({ pins, route, selectedId, onSelect, frame, here }: Town
       touchPitch={false}
       onPress={() => onSelect(null)}
     >
-      <Camera ref={camera} initialViewState={{ bounds: firstFrame.current, padding: PADDING }} minZoom={10.5} maxZoom={18.5} />
+      <Camera ref={camera} initialViewState={{ bounds: firstFrame.current, padding: PADDING }} minZoom={7.5} maxBounds={mapReach} maxZoom={18.5} />
       <Images images={pinImages} />
       <GeoJSONSource id="route" data={routeData(route)}>
         {routeLayers.map((layer) => (

@@ -4,7 +4,7 @@
     python build_town.py belgium-wi
 
 Reads   sources/<town>.json, sources/<list>.csv, .cache/<town>/*.json
-Writes  src/data/<town>/{event,map,roads,addresses}.json
+Writes  src/data/<town>/{event,map,region,roads,addresses}.json
 
 Every sale is placed from open address data, so nobody's address is sent to a lookup service.
 The build stops if an address can't be placed: add an override rather than guessing.
@@ -198,6 +198,38 @@ def build_map(town, cache, sales):
     return {"type": "FeatureCollection", "features": out}
 
 
+def build_region(town, cache):
+    """Main roads, big water and place names around the town. The town's own map covers the middle, so that is left out."""
+    outside = box(*town["regionBounds"]).difference(box(*town["fetchBounds"]))
+    out = []
+
+    def add(kind, geometry, tolerance, **props):
+        g = geometry.intersection(outside).simplify(tolerance)
+        if not g.is_empty:
+            out.append({"type": "Feature", "properties": {"kind": kind, **props}, "geometry": rounded(g, 4)})
+
+    for f in cache("region_water"):
+        g = shape(f["geometry"])
+        if g.geom_type.endswith("Polygon") and g.area > 0.0001:
+            add("water", g, 0.0004)
+    lines = defaultdict(list)
+    for f in cache("region_segment"):
+        lines[{"motorway": "highway", "secondary": "minor"}.get(f["properties"]["class"], "main")].append(shape(f["geometry"]))
+    for road, parts in lines.items():
+        # Ramps and median crossings are too short to see at this scale.
+        joined = linemerge(unary_union(parts))
+        add("road", unary_union([g for g in getattr(joined, "geoms", [joined]) if g.length > 0.002]), 0.0005, road=road)
+    named = set()
+    for f in cache("region_division"):
+        p = f["properties"]
+        name, people = p["names"]["primary"], p["population"] or 0
+        if p["class"] in ("city", "town", "village") and people > 1000 and " of " not in name and name not in named:
+            named.add(name)
+            size = "big" if people > 40_000 else "small"
+            add("place", shape(f["geometry"]), 0, name=name, size=size, rank=-people)
+    return {"type": "FeatureCollection", "features": out}
+
+
 def build_roads(town, cache):
     """Drivable road network: nodes are junctions, edges carry their shape so routes can be drawn."""
     frame = box(*town["roadBounds"])
@@ -263,7 +295,7 @@ def main(town_id):
     (out / "event.json").write_text(json.dumps(event, indent=1, ensure_ascii=False) + "\n")
     addresses = build_addresses(town, cache)
     (out / "addresses.json").write_text(json.dumps(addresses, separators=(",", ":"), ensure_ascii=False) + "\n")
-    for name, data in (("map", build_map(town, cache, event["sales"])), ("roads", build_roads(town, cache))):
+    for name, data in (("map", build_map(town, cache, event["sales"])), ("region", build_region(town, cache)), ("roads", build_roads(town, cache))):
         path = out / f"{name}.json"
         path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False) + "\n")
         print(name, path.stat().st_size // 1024, "KB", len(data.get("features", data.get("edges"))))

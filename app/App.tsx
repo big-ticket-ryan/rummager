@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { bundle, roadNetwork } from './src/data';
+import { metersToTown } from './src/domain/frame';
 import { type Draft, draftFrom } from './src/domain/listing';
 import { toggleMust, type Plan } from './src/domain/plan';
 import { planRoute } from './src/domain/route';
@@ -50,7 +51,9 @@ function Home({ plan, update, saveFailed }: HomeProps) {
   // Kept here so closing the form doesn't lose what the seller typed.
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [form, setForm] = useState<{ editing: string | null; draft: Draft } | null>(null);
-  const route = useMemo(() => planRoute(sales, plan, roadNetwork, here), [sales, plan, here]);
+  // The bundled roads only cover the town, so a route can't start from farther away.
+  const start = metersToTown(here, bundle.town) === null ? here : null;
+  const route = useMemo(() => planRoute(sales, plan, roadNetwork, start), [sales, plan, start]);
   const open = sales.find((s) => s.id === openId) ?? null;
 
   // Android's back button returns to the map before it leaves the app.

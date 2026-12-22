@@ -1,7 +1,7 @@
 # The new phone app
 
 An Expo (React Native) app that will replace the one-page site in the folder above, which stays as a reference.
-It shows Belgium's 64 sales from May 2026 on a map and in a list, with item search, must-visits, a driving
+It shows Belgium's 64 sales from May 2026 on a map and in a list, with item search, a driving
 route and check-offs. Sellers can post a sale, and other phones show it right away (see [../backend](../backend)). Without the
 settings in `.env`, the app shows only the sales it ships with.
 
@@ -23,7 +23,8 @@ The map library has native code, so the app does not run in Expo Go.
 
 - `brand.json`: the app's name. Change it here. The store id in `app.config.ts` is permanent after the first store upload.
 - `src/domain/`: the rules (search, days, plan, roads, route). No screens or phone features, so tests run them directly.
-- `src/data/`: Belgium's town, event and sales in the shape the database uses, plus its map, roads and addresses.
+- `src/data/`: Belgium's town, event and sales in the shape the database uses, plus its map, roads and addresses, and the main
+  roads and places within about 35 miles (`region.json`).
 - `src/live/`: the only code that talks to the database. `src/state/useSales.ts` keeps a copy of it on the phone.
 - `src/map/`: the map. `TownMap.tsx` is the phone version and `TownMap.web.tsx` the browser one; both draw `style.ts`.
 - `src/ui/`: screens. `src/state/`: the saved plan and the phone's location.

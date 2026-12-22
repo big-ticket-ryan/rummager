@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { awayLabel, frameFromHere, metersToTown, townFrame, type Frame } from '../src/domain/frame';
 import { dayLines, eventDateLabel, eventDates, isOpenOn } from '../src/domain/days';
 import { emptyPlan, parsePlan, setFirstStop, setNote, toggleMust, toggleVisit } from '../src/domain/plan';
 import { type RoadData, RoadNetwork } from '../src/domain/roads';
@@ -8,7 +9,7 @@ import { searchSales } from '../src/domain/search';
 import type { EventBundle } from '../src/domain/types';
 
 const load = (f: string) => JSON.parse(readFileSync(new URL(`../src/data/belgium-wi/${f}`, import.meta.url), 'utf8'));
-const { event, sales } = load('event.json') as EventBundle;
+const { town, event, sales } = load('event.json') as EventBundle;
 const roads = new RoadNetwork(load('roads.json') as RoadData);
 const at = (address: string) => sales.find((s) => s.address === address)!;
 const found = (q: string) => searchSales(sales, q).map((h) => h.sale.address);
@@ -135,5 +136,27 @@ describe('route', () => {
     const all = (left: number[]): number[][] => (left.length ? left.flatMap((x) => all(left.filter((y) => y !== x)).map((r) => [x, ...r])) : [[]]);
     const best = Math.min(...all(picks.map((_, i) => i)).map(total));
     expect(total(bestOrder(cost, null))).toBeLessThanOrEqual(best * 1.05);
+  });
+});
+
+describe('finding the shopper', () => {
+  const reach: Frame = [-88.55, 42.95, -87.2, 44.05];
+  const whole = townFrame(sales, town);
+  const frame = (lng: number, lat: number) => frameFromHere({ lng, lat }, sales, town, reach, whole);
+  const holds = ([w, s, e, n]: Frame, lng: number, lat: number) => lng > w && lng < e && lat > s && lat < n;
+
+  it('zooms to the sales around someone in town', () => {
+    const [lng, lat] = town.center;
+    expect(metersToTown({ lng, lat }, town)).toBeNull();
+    expect(holds(frame(lng, lat), lng, lat)).toBe(true);
+  });
+  it('shows both the shopper and the town from Port Washington, and says how far it is', () => {
+    const port = { lng: -87.8756, lat: 43.3872 };
+    expect(holds(frame(port.lng, port.lat), port.lng, port.lat)).toBe(true);
+    expect(holds(frame(port.lng, port.lat), ...town.center)).toBe(true);
+    expect(awayLabel(metersToTown(port, town)!, town)).toBe("You're about 8 miles from Belgium");
+  });
+  it('stays on the town when the shopper is off the map', () => {
+    expect(frame(-89.4, 43.07)).toEqual(whole);
   });
 });

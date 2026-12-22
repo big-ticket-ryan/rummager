@@ -58,7 +58,7 @@ function Details({ sale, query, plan, update, onClose, seller }: Props & { sale:
           <Button
             grow
             icon="star"
-            label={mark?.must ? 'On my route' : 'Must-visit'}
+            label={mark?.must ? 'On my route' : 'Add to my route'}
             look={mark?.must ? 'must' : 'outline'}
             pressed={!!mark?.must}
             onPress={() => update((p) => toggleMust(p, sale.id))}

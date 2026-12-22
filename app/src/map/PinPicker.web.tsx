@@ -5,6 +5,7 @@ import type { FeatureCollection } from 'geojson';
 import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import townData from '../data/belgium-wi/map.json';
+import regionData from '../data/belgium-wi/region.json';
 import type { LngLat } from '../domain/types';
 import { CenterPin } from './CenterPin';
 import { townStyle } from './style';
@@ -26,7 +27,7 @@ export function PinPicker({ start, zoom, onMove }: Props) {
   useEffect(() => {
     const m = new maplibre.Map({
       container: box.current!,
-      style: townStyle(townData as FeatureCollection) as unknown as StyleSpecification,
+      style: townStyle(townData as FeatureCollection, regionData as FeatureCollection) as unknown as StyleSpecification,
       center: [first.current.start.lng, first.current.start.lat],
       zoom: first.current.zoom,
       minZoom: 11,
